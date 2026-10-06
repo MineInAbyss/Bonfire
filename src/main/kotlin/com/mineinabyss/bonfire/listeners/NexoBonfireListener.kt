@@ -8,13 +8,9 @@ import com.mineinabyss.bonfire.components.BonfireRespawn
 import com.mineinabyss.bonfire.extensions.canBreakBonfire
 import com.mineinabyss.bonfire.extensions.removeOldBonfire
 import com.mineinabyss.bonfire.extensions.updateBonfireState
-import com.mineinabyss.geary.actions.ActionGroupContext
-import com.mineinabyss.geary.actions.execute
 import com.mineinabyss.geary.helpers.with
 import com.mineinabyss.geary.papermc.datastore.decode
 import com.mineinabyss.geary.papermc.datastore.encodeComponentsTo
-import com.mineinabyss.geary.papermc.features.common.cooldowns.Cooldown
-import com.mineinabyss.geary.papermc.features.common.cooldowns.Cooldowns
 import com.mineinabyss.geary.papermc.tracking.entities.toGeary
 import com.mineinabyss.geary.papermc.tracking.entities.toGearyOrNull
 import com.mineinabyss.geary.papermc.withGeary
@@ -22,10 +18,12 @@ import com.mineinabyss.geary.serialization.setPersisting
 import com.mineinabyss.idofront.messaging.error
 import com.mineinabyss.idofront.messaging.success
 import com.mineinabyss.idofront.nms.nbt.getOfflinePDC
+import com.mineinabyss.idofront.time.inWholeTicks
 import com.nexomc.nexo.api.NexoFurniture
 import com.nexomc.nexo.api.events.furniture.NexoFurnitureBreakEvent
 import com.nexomc.nexo.api.events.furniture.NexoFurnitureInteractEvent
 import com.nexomc.nexo.api.events.furniture.NexoFurniturePlaceEvent
+import net.kyori.adventure.key.Key
 import org.bukkit.Bukkit
 import org.bukkit.attribute.Attribute
 import org.bukkit.entity.ItemDisplay
@@ -39,7 +37,7 @@ import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 
 class NexoBonfireListener : Listener {
-    private val cooldown = Cooldown(length = bonfire.config.bonfireInteractCooldown, display = null, "bonfire:interaction_cooldown")
+    private val interactCooldown = Key.key("bonfire", "interaction_cooldown")
 
     private fun currentTime() = LocalDateTime.now().toInstant(ZoneOffset.UTC).epochSecond
 
@@ -95,11 +93,11 @@ class NexoBonfireListener : Listener {
         val gearyPlayer = player.toGeary()
         val gearyBonfire = baseEntity.toGearyOrNull() ?: return
 
-        if (!Cooldowns.isComplete(gearyPlayer, "bonfire:interaction_cooldown")) {
+        if (player.getCooldown(interactCooldown) > 0) {
             isCancelled = true
             return
         }
-        cooldown.execute(ActionGroupContext(gearyPlayer))
+        player.setCooldown(interactCooldown, bonfire.config.bonfireInteractCooldown.inWholeTicks.toInt())
 
         gearyBonfire.with { bonfireData: Bonfire ->
             when (player.uniqueId) {
