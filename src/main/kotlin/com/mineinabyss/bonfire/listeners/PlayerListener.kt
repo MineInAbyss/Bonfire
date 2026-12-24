@@ -7,10 +7,8 @@ import com.mineinabyss.bonfire.components.BonfireRemoved
 import com.mineinabyss.bonfire.components.BonfireRespawn
 import com.mineinabyss.bonfire.extensions.filterIsBonfire
 import com.mineinabyss.bonfire.extensions.isBonfire
-import com.mineinabyss.geary.papermc.datastore.remove
 import com.mineinabyss.geary.papermc.tracking.entities.toGeary
 import com.mineinabyss.geary.papermc.tracking.entities.toGearyOrNull
-import com.mineinabyss.geary.papermc.withGeary
 import com.mineinabyss.idofront.entities.rightClicked
 import com.mineinabyss.idofront.messaging.error
 import com.mineinabyss.idofront.messaging.info
@@ -86,11 +84,7 @@ class PlayerListener : Listener {
         bonfire.launch {
             delay(1.seconds)
             player.error(bonfire.messages.BONFIRE_REMOVED)
+            player.toGearyOrNull()?.remove<BonfireRemoved>()
         }
-    }
-
-    @EventHandler
-    fun PlayerQuitEvent.onPlayerQuit() {
-        player.withGeary { player.persistentDataContainer.remove<BonfireRemoved>() }
     }
 }
